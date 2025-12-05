@@ -24,8 +24,8 @@ class UserService {
   }
 
   getPlayer(id) { 
-    console.log("user will bet :",id)
-    console.log(this.players)
+    // console.log("user will bet :",id)
+    // console.log(this.players)
     return this.players.get(id); 
   }
   removePlayer(id) { this.players.delete(id); }

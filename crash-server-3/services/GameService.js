@@ -22,9 +22,9 @@ class GameService {
       .then(lastRound => {
         if (lastRound) {
           this.currentRoundId = lastRound.roundId;
-          console.log(`Initialized round ID to ${this.currentRoundId} based on last database entry`);
+          // console.log(`Initialized round ID to ${this.currentRoundId} based on last database entry`);
         } else {
-          console.log('No previous rounds found, starting with round ID 0');
+          // console.log('No previous rounds found, starting with round ID 0');
         }
       })
       .catch(err => {
@@ -127,7 +127,7 @@ class GameService {
 
   saveRoundData() {
     // Deprecated: Moved to createRoundInDatabase and updateRoundData
-    console.log('saveRoundData is deprecated');
+    // console.log('saveRoundData is deprecated');
   }
 
   createRoundInDatabase() {
@@ -140,7 +140,7 @@ class GameService {
 
     round.save()
       .then(savedRound => {
-        console.log(`Round ${this.currentRoundId} created in database`);
+        // console.log(`Round ${this.currentRoundId} created in database`);
         this.currentRoundMongoId = savedRound._id; // Store MongoDB ID for logging
       })
       .catch(err => console.error('Error creating round data:', err));
@@ -162,7 +162,7 @@ class GameService {
     )
       .then(updatedRound => {
         if (updatedRound) {
-          console.log(`Round ${this.currentRoundId} updated with crash point ${this.crashPoint}`);
+          // console.log(`Round ${this.currentRoundId} updated with crash point ${this.crashPoint}`);
         }
       })
       .catch(err => console.error('Error updating round data:', err));
@@ -184,7 +184,7 @@ class GameService {
     )
       .then(updatedRound => {
         if (updatedRound) {
-          console.log(`Round ${this.currentRoundId} updated with crash point ${this.crashPoint}`);
+          // console.log(`Round ${this.currentRoundId} updated with crash point ${this.crashPoint}`);
         }
       })
       .catch(err => console.error('Error updating round data:', err));

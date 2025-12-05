@@ -46,7 +46,7 @@ io.use(authMiddleware);
 
 // Socket connection handler
 io.on('connection', (socket) => {
-  console.log('Player connected:', socket.id);
+  // console.log('Player connected:', socket.id);
   
   // Handle authentication events
   socket.on('loginAttempt', (data) => handleLogin(socket, data, io));

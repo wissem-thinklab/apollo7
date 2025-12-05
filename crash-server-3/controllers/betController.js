@@ -21,7 +21,6 @@ const handlePlaceBetNext = (socket, data, io) => {
 
 // Handle bet cancellation for current round
 const handleCancelBet = (socket, data, io) => {
-  console.log("DATA from bet controller", data)
   if (verifyToken(socket)) {
     BetService.cancelCurrent(socket, data, { state: global.game.state });
   } else {

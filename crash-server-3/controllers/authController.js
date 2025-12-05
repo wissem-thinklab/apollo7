@@ -8,30 +8,78 @@ const { JWT_SECRET } = require('../middleware/auth');
 const handleLogin = async (socket, data, io) => {
   try {
     let user = await User.findOne({ username: data.username });
+    
     if (!user) {
-      // Create new user if doesn't exist
+      // Create new user
       const hashedPassword = await bcrypt.hash(data.password, 10);
-      user = new User({ username: data.username, password: hashedPassword });
+      user = new User({ 
+        username: data.username, 
+        password: hashedPassword 
+      });
       await user.save();
-      console.log('New user created:', user.username);
+      
+      // Generate JWT for the new user
+      const token = jwt.sign({ 
+        userId: user._id, 
+        username: user.username 
+      }, JWT_SECRET, { expiresIn: '1h' });
+      
+      // Add player to the game
+      const player = UserService.addPlayer(socket, user);
+      
+      // Emit success with token and user data
+      socket.emit('loginResult', { 
+        success: true, 
+        token,
+        isNewUser: true
+      });
+      socket.emit('updatePlayer', player);
+      socket.emit('gameState', { 
+        state: global.game.state, 
+        multiplier: global.game.multiplier, 
+        timeLeft: global.game.timeLeft, 
+        roundId: global.game.currentRoundId 
+      });
+      UserService.broadcastUserList(io);
+      global.game.emitCrashHistory();
+      return;
     }
 
+    // Existing user flow
     const match = await bcrypt.compare(data.password, user.password);
     if (match) {
-      const token = jwt.sign({ userId: user._id, username: user.username }, JWT_SECRET, { expiresIn: '1h' });
+      const token = jwt.sign({ 
+        userId: user._id, 
+        username: user.username 
+      }, JWT_SECRET, { expiresIn: '1h' });
+      
       const player = UserService.addPlayer(socket, user);
-      socket.emit('loginResult', { success: true, token });
+      socket.emit('loginResult', { 
+        success: true, 
+        token,
+        isNewUser: false
+      });
       socket.emit('updatePlayer', player);
-      socket.emit('gameState', { state: global.game.state, multiplier: global.game.multiplier, timeLeft: global.game.timeLeft, roundId: global.game.currentRoundId });
+      socket.emit('gameState', { 
+        state: global.game.state, 
+        multiplier: global.game.multiplier, 
+        timeLeft: global.game.timeLeft, 
+        roundId: global.game.currentRoundId 
+      });
       UserService.broadcastUserList(io);
-      // Emit crash history on successful login
       global.game.emitCrashHistory();
     } else {
-      socket.emit('loginResult', { success: false });
+      socket.emit('loginResult', { 
+        success: false,
+        message: 'Invalid credentials'
+      });
     }
   } catch (err) {
     console.error('Login error:', err);
-    socket.emit('loginResult', { success: false });
+    socket.emit('loginResult', { 
+      success: false,
+      message: 'An error occurred during login'
+    });
   }
 };
 

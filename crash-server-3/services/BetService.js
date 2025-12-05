@@ -35,7 +35,7 @@ class BetService {
     }
 
 
-    console.log("Player", player.userId, " Place bet :", panel, amount, autoCashout, " For a game ", global.game ? global.game.currentRoundId : 'undefined', "MongoDB Round ID:", global.game && global.game.currentRoundMongoId ? global.game.currentRoundMongoId : 'not available');
+    // console.log("Player", player.userId, " Place bet :", panel, amount, autoCashout, " For a game ", global.game ? global.game.currentRoundId : 'undefined', "MongoDB Round ID:", global.game && global.game.currentRoundMongoId ? global.game.currentRoundMongoId : 'not available');
     player.balance = newBalance;
     player.bets[panel] = {
       amount,
@@ -85,15 +85,15 @@ class BetService {
 
     // Add proper null checks
     if (!player || !player.bets || !player.bets[panel]) {
-      console.log('No active bet found for panel', panel);
+      // console.log('No active bet found for panel', panel);
       return false;
     }
 
-    console.log('Cancelling bet for panel:', panel, 'Player bets:', player.bets);
+    // console.log('Cancelling bet for panel:', panel, 'Player bets:', player.bets);
 
     // Check if bet is active and can be cancelled
     if (!player.bets[panel].active || gameState.state === 'starting') {
-      console.log('Bet is not active or game is starting');
+      // console.log('Bet is not active or game is starting');
       return false;
     }
 
@@ -156,19 +156,19 @@ class BetService {
   }
 
   async cashout(socket, panel, multiplier) {
-    console.log(`Cashout requested - Panel: ${panel}, Multiplier: ${multiplier}`);
+    // console.log(`Cashout requested - Panel: ${panel}, Multiplier: ${multiplier}`);
     const player = userService.getPlayer(socket.id);
     if (!player || !player.bets || !player.bets[panel]) {
-      console.log('Cashout failed - Invalid player or bet');
+      // console.log('Cashout failed - Invalid player or bet');
       return false;
     }
     const bet = player.bets[panel];
     if (!bet || !bet.active || bet.cashedOut) {
-      console.log('Cashout failed - Bet not active or already cashed out');
+      // console.log('Cashout failed - Bet not active or already cashed out');
       return false;
     }
 
-    console.log(`Processing cashout for bet:`, bet);
+    // console.log(`Processing cashout for bet:`, bet);
 
     const win = bet.amount * multiplier;
     const newBalance = player.balance + win;
@@ -244,7 +244,7 @@ class BetService {
     });
 
     bet.save()
-      .then(() => console.log(`Bet saved for user ${player.userId || player.id} on panel ${panel} for round ${roundId}`))
+      // .then(() => console.log(`Bet saved for user ${player.userId || player.id} on panel ${panel} for round ${roundId}`))
       .catch(err => console.error('Error saving bet:', err));
   }
 
@@ -256,7 +256,7 @@ class BetService {
     )
       .then(updatedBet => {
         if (updatedBet) {
-          console.log(`Bet updated for user ${userId} on panel ${panel} for round ${roundId}`);
+          // console.log(`Bet updated for user ${userId} on panel ${panel} for round ${roundId}`);
         }
       })
       .catch(err => console.error('Error updating bet:', err));

@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 
 export const connectDB = async () => {
   const uri = process.env.MONGODB_URI;
-  console.log("Connecting to MongoDB with URI:", uri ? "***" : "undefined");
   
   if (!uri) {
     throw new Error("MONGODB_URI is not defined in environment variables");
