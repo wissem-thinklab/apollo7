@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DUAL CRASH - DOUBLE DEGEN</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: Arial; text-align: center; background: #000; color: #fff; margin: 0; padding: 20px; }
+    h1 { font-size: 48px; margin: 20px; }
+    #multiplier { font-size: 110px; font-weight: bold; margin: 20px; }
+    .green { color: #0f0; text-shadow: 0 0 20px #0f0; }
+    .red { color: #f44; text-shadow: 0 0 20px #f44; }
+    #status { font-size: 28px; margin: 10px; }
+    #balance { font-size: 32px; color: #ff0; margin: 10px; }
+
+    #panels { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-top: 40px; }
+    .panel { width: 380px; padding: 25px; background: linear-gradient(135deg, #111, #222); border-radius: 20px; box-shadow: 0 0 40px rgba(255,0,255,0.3); }
+    .panel h2 { margin: 0 0 20px 0; font-size: 28px; }
+    input { padding: 14px; font-size: 20px; border: none; border-radius: 10px; width: 48%; text-align: center; }
+    .btn { width: 100%; height: 90px; font-size: 28px; font-weight: bold; margin-top: 20px; border: none; border-radius: 16px; color: white; cursor: pointer; transition: all 0 ; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
+    .btn:hover:not(:disabled) { transform: scale(1.05); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" style="display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #333; padding: 30px; border-radius: 10px; color: white; text-align: center;">
+      <h2>Login to Crash Game</h2>
+      <form id="loginForm" onsubmit="event.preventDefault(); attemptLogin();">
+        <input type="text" id="username" placeholder="Username" style="margin: 10px; padding: 5px; width: 200px;">
+        <br>
+        <input type="password" id="password" placeholder="Password" style="margin: 10px; padding: 5px; width: 200px;">
+        <br>
+        <button type="submit" style="margin: 10px; padding: 5px 20px; background: #0f0; border: none; color: black; cursor: pointer;">Login</button>
+      </form>
+      <p id="loginError" style="color: red; display: none;">Invalid credentials</p>
+    </div>
+  </div>
+
+  <div id="gameScreen" style="display: none;">
+    <div style="display: flex; flex-direction: column; align-items: center; height: 99vh;">
+      <h1>DUAL CRASH</h1>
+      <div id="multiplier">1.00x</div>
+      <div id="status">Waiting...</div>
+      <div id="balance">Balance: 10000.00</div>
+
+      <div id="panels">
+        <div class="panel">
+          <h2>⚡ BET #1</h2>
+          <div style="display: flex; gap: 10px;">
+            <input type="number" id="bet1" placeholder="Bet" min="1" value="100">
+            <input type="number" id="auto1" placeholder="Auto @" min="1.01" step="0.01">
+          </div>
+          <button id="btn1" class="btn">PLACE BET</button>
+        </div>
+        <div class="panel">
+          <h2>🔥 BET #2</h2>
+          <div style="display: flex; gap: 10px;">
+            <input type="number" id="bet2" placeholder="Bet" min="1" value="200">
+            <input type="number" id="auto2" placeholder="Auto @" min="1.01" step="0.01">
+          </div>
+          <button id="btn2" class="btn">PLACE BET</button>
+        </div>
+      </div>
+
+      <div id="connectedUsers" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc;">
+        <h2>Connected Users</h2>
+        <ul id="userList"></ul>
+      </div>
+      
+      <div id="crashHistory" style="margin-top: 20px; padding: 15px; border: 1px solid #ccc; background: rgba(30, 30, 30, 0.7); min-height: 300px; overflow-y: auto; border-radius: 10px; box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); width: 80%; margin-left: auto; margin-right: auto;">
+        <h2 style="margin: 0 0 10px 0; color: #ffcc00; font-size: 24px;">Crash History (Last 40)</h2>
+        <div id="historyList" style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; font-size: 14px; text-align: center; "></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./code.js" ></script>
+</body>
+</html>

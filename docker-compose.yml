@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Backend Service
+  backend:
+    build:
+      context: ./crash-server-3
+      dockerfile: Dockerfile
+    container_name: crash-backend-local
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=development
+      - FRONTEND_URL=http://localhost:5173
+    env_file:
+      - ./crash-server-3/.env
+    volumes:
+      - ./crash-server-3:/app
+      - /app/node_modules
+    networks:
+      - crash-network
+    command: node server.js
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./front
+      dockerfile: Dockerfile.dev
+    container_name: crash-frontend-local
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3000/api
+      - VITE_SOCKET_URL=http://localhost:3000
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - crash-network
+
+networks:
+  crash-network:
+    driver: bridge
