@@ -142,7 +142,7 @@ This project is private and proprietary.
 
 ## 👥 Authors
 
-- Your Name - Initial work
+- Wissem Chihaoui From InnoThinkLabs - Initial work
 
 ## 🙏 Acknowledgments
 
