@@ -12,6 +12,7 @@
   "dependencies": {
     "@iconify/react": "^6.0.2",
     "axios": "^1.13.2",
+    "date-fns": "^4.1.0",
     "gsap": "^3.13.0",
     "howler": "^2.2.4",
     "lottie-react": "^2.4.1",

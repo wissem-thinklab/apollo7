@@ -1,14 +1,22 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useSocketContext } from "./SocketContext";
 import { useGameContext } from "./GameContext";
+import { useAuthContext } from "./AuthContext";
 import WinningModal from "../components/modals/winning-modal";
+import axios from 'axios';
 
 export const BetContext = createContext(null)
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 export const BetProvider = ({ children }) => {
-    const { socket, connected } = useSocketContext()
-    const { game, player } = useGameContext()
-    const [isSocketReady, setIsSocketReady] = useState(false)
+    const { socket, connected } = useSocketContext();
+    const { game, player } = useGameContext();
+    const { isAuthenticated } = useAuthContext();
+    const [isSocketReady, setIsSocketReady] = useState(false);
+    const [betHistory, setBetHistory] = useState([]);
+    const [isLoadingBets, setIsLoadingBets] = useState(false);
+    const [betError, setBetError] = useState(null);
     const [winningModal, setWinningModal] = useState({
         isOpen: false,
         amount: 0,
@@ -53,6 +61,58 @@ export const BetProvider = ({ children }) => {
         }
     }, [socket])
 
+    // Fetch user's bet history
+    const fetchBetHistory = useCallback(async () => {
+        if (!isAuthenticated) return;
+        
+        setIsLoadingBets(true);
+        setBetError(null);
+        
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.get(`${API_URL}/api/bets/history`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                withCredentials: true
+            });
+            console.log("My history",response)
+            if (response.data.success) {
+                setBetHistory(response.data.bets);
+            }
+        } catch (error) {
+            console.error('Error fetching bet history:', error);
+            setBetError('Failed to load bet history');
+        } finally {
+            setIsLoadingBets(false);
+        }
+    }, [isAuthenticated]);
+
+    // Refresh bet history when user changes or when a bet is placed/cashed out
+    useEffect(() => {
+        console.log("FETCHING HISTORY", isAuthenticated)
+        if (isAuthenticated) {
+            fetchBetHistory();
+        }
+    }, [isAuthenticated, fetchBetHistory]);
+
+    // Listen for bet-related events to refresh history
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleBetPlaced = () => fetchBetHistory();
+        const handleCashout = () => fetchBetHistory();
+
+        socket.on('betPlaced', handleBetPlaced);
+        socket.on('cashedOut', handleCashout);
+
+        return () => {
+            socket.off('betPlaced', handleBetPlaced);
+            socket.off('cashedOut', handleCashout);
+        };
+    }, [socket, fetchBetHistory]);
+
     const closeWinningModal = () => {
         setWinningModal(prev => ({ ...prev, isOpen: false }));
     };
@@ -89,10 +149,15 @@ export const BetProvider = ({ children }) => {
         }
     };
 
-
-
     return (
-        <BetContext.Provider value={{ placeBetCurrent, isSocketReady }}>
+        <BetContext.Provider value={{ 
+            placeBetCurrent, 
+            isSocketReady, 
+            betHistory, 
+            isLoadingBets, 
+            betError,
+            refreshBetHistory: fetchBetHistory
+        }}>
             {children}
             <WinningModal
                 isOpen={winningModal.isOpen}

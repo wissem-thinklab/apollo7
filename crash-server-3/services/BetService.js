@@ -48,7 +48,7 @@ class BetService {
 
     // Save bet to database
     this.saveBetToDatabase(player, panel, amount, autoCashout, global.game ? global.game.currentRoundId : 0, global.game && global.game.currentRoundMongoId ? global.game.currentRoundMongoId : null);
-
+    socket.emit('betPlaced', { success: true})
     socket.emit('updatePlayer', player);
     return true;
   }

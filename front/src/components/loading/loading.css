@@ -1,0 +1,21 @@
+/* loading.css */
+.loading-bar {
+  width: 0%;
+  animation: loading 2s ease-in-out infinite;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+}
+
+@keyframes loading {
+  0% {
+    width: 0%;
+    transform: translateX(-100%);
+  }
+  50% {
+    width: 100%;
+    transform: translateX(0%);
+  }
+  100% {
+    width: 0%;
+    transform: translateX(100%);
+  }
+}

@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuthContext } from "../../context/AuthContext";
 
 export default function Register() {
+    const { register, loading } = useAuthContext();
     const [form, setForm] = useState({ username: "", password: "" });
     const navigate = useNavigate();
 
@@ -11,7 +13,13 @@ export default function Register() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log(form.username, form.password)
+        const result = await register(form.username, form.password);
+        if (result.success) {
+            navigate('/game');  // Redirect to game on success
+        } else {
+            // Handle error (show error message to user)
+            console.error(result.message);
+        }
     };
 
     return (

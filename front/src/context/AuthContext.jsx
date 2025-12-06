@@ -1,75 +1,71 @@
-import { createContext, useState, useEffect } from "react";
-import { useSocketContext } from "./SocketContext";
-import { useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { createContext, useState, useEffect, useContext } from 'react';
+import { io } from 'socket.io-client';
+import { login, register } from '../services/auth';
 
-export const AuthContext = createContext(null);
+export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-    const { socket } = useSocketContext()
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
-    
-    const login = async (username, password) => {
-        return new Promise((resolve, reject) => {
-            setLoading(true);
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [socket, setSocket] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
-            // Set up a one-time listener for the login response
-            const handleLoginResult = (res) => {
-                if (res.success && res.token) {
-                    const token = res.token;
-                    localStorage.setItem("token", token);
-                    // Update socket auth and reconnect with the new token
-                    socket.auth = { token };
-                    socket.disconnect().connect(); // This is important to reinitialize the connection with the new token
-                    setIsAuthenticated(true);
-                    navigate('/game');
-                    resolve(res);
-                } else {
-                    const error = res.error || 'Login failed';
-                    console.error(error);
-                    reject(new Error(error));
-                }
-                setLoading(false);
-                // Clean up the listener after it's been called
-                socket.off('loginResult', handleLoginResult);
-            };
+  // Initialize socket connection when user is authenticated
+  useEffect(() => {
+    if (token && !socket) {
+      const newSocket = io('http://localhost:3000/socket.io', {
+        auth: { token },
+        withCredentials: true
+      });
+      setSocket(newSocket);
+      
+      return () => newSocket.close();
+    }
+  }, [token]);
 
-            // Set up the listener before emitting the login attempt
-            socket.on('loginResult', handleLoginResult);
+  const handleLogin = async (username, password) => {
+    try {
+      const data = await login(username, password);
+      localStorage.setItem('token', data.token);
+      setToken(data.token);
+      setUser(data.user);
+      console.log(data)
+      setIsAuthenticated(true);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.response?.data?.message || 'Login failed' };
+    }
+  };
 
-            // Emit the login attempt
-            socket.emit('loginAttempt', { username, password });
-        });
-    };
+  const handleRegister = async (username, password) => {
+    try {
+      const data = await register(username, password);
+      localStorage.setItem('token', data.token);
+      setToken(data.token);
+      setUser(data.user);
+      console.log(data)
+      setIsAuthenticated(true);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.response?.data?.message || 'Registration failed' };
+    }
+  };
 
-    const verifyToken = async () => {
-        const token = localStorage.getItem("token");
-        if (!token) {
-            setIsAuthenticated(false);
-            return false;
-        }
+  const logout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+    if (socket) {
+      socket.disconnect();
+      setSocket(null);
+    }
+  };
 
-        return new Promise((resolve) => {
-            socket.emit('verifyToken', { token });
-            socket.once('tokenVerified', (res) => {
-                setIsAuthenticated(res.valid);
-                resolve(res.valid);
-            });
-        });
-    };
-
-    const logout = () => {
-        localStorage.removeItem("token");
-        navigate('/login')
-    };
-
-    return (
-        <AuthContext.Provider value={{ loading, login, logout, isAuthenticated, verifyToken }}>
-            {children}
-        </AuthContext.Provider>
-    );
+  return (
+    <AuthContext.Provider value={{ user, token, socket, login: handleLogin, register: handleRegister, logout, isAuthenticated }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuthContext = () => useContext(AuthContext)

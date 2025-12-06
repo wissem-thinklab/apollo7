@@ -36,7 +36,7 @@ class GameService {
     this.currentRoundId++;
     this.state = 'waiting';
     this.multiplier = 1.00;
-    this.timeLeft = 8;
+    this.timeLeft = 60;
 
     // Create round in database at the start of waiting phase
     this.createRoundInDatabase();

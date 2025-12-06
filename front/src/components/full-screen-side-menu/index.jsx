@@ -1,30 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import gsap from "gsap";
-// import { useSound } from "../../contexts/SoundContext";
 import { useAuthContext } from "../../context/AuthContext";
-
-
-
-const BETS = [
-  { time: "12:01", amount: "50.00", multiplier: "2.5x", payout: "+75.00", win: true },
-  { time: "12:03", amount: "20.00", multiplier: "1.8x", payout: "-20.00", win: false },
-  { time: "12:05", amount: "35.50", multiplier: "3.0x", payout: "+71.00", win: true },
-  { time: "12:08", amount: "15.00", multiplier: "2.2x", payout: "-15.00", win: false },
-  { time: "12:12", amount: "40.00", multiplier: "1.5x", payout: "+20.00", win: true },
-  { time: "12:15", amount: "60.00", multiplier: "4.0x", payout: "+180.00", win: true },
-  { time: "12:18", amount: "25.00", multiplier: "2.0x", payout: "-25.00", win: false },
-  { time: "12:21", amount: "10.00", multiplier: "5.0x", payout: "+40.00", win: true },
-  { time: "12:25", amount: "30.00", multiplier: "1.6x", payout: "-30.00", win: false },
-  { time: "12:29", amount: "45.00", multiplier: "2.8x", payout: "+81.00", win: true },
-];
+import { useBetContext } from "../../context/BetContext";
+import { format } from 'date-fns';
 
 export default function FullScreenSideMenu({ visible, onClose, playingTime }) {
   const menuRef = useRef(null);
-//   const { t } = useTranslation();
-  const { logout } = useAuthContext()
-
-//   const { volume, setVolume } = useSound();
+  //   const { t } = useTranslation();
+  const { logout } = useAuthContext();
+  const { betHistory, isLoadingBets, betError } = useBetContext();
   const [activeTab, setActiveTab] = useState("myBets");
   const TABS = [
     { id: "myBets", label: "My Bets", icon: "mdi:cards-outline" },
@@ -41,51 +26,130 @@ export default function FullScreenSideMenu({ visible, onClose, playingTime }) {
     }
   }, [visible]);
 
+  const formatDate = (dateString) => {
+  try {
+    const date = new Date(dateString);
+    return format(date, 'EEE, dd/MM/yyyy HH:mm', { awareOfUnicodeTokens: true });
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return '--/--/-- --:--';
+  }
+};
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case "myBets":
         return (
           <div className="p-4 text-white overflow-auto" style={{ maxHeight: "70vh" }}>
             <h2 className="text-2xl font-bold mb-4">My Bets</h2>
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-gray-800">
-                  <th className="p-2">Time</th>
-                  <th className="p-2">Bet Amount</th>
-                  <th className="p-2">Multiplier</th>
-                  <th className="p-2">Payout</th>
-                </tr>
-              </thead>
-              <tbody>
-                {BETS.map((bet, idx) => (
-                  <tr
-                    key={idx}
-                    className="odd:bg-gray-700 even:bg-gray-600 hover:bg-gray-500 transition"
-                  >
-                    <td className="p-2">{bet.time}</td>
-                    <td className="p-2">${bet.amount}</td>
-                    <td className="p-2">{bet.multiplier}</td>
-                    <td
-                      className={`p-2 font-bold ${bet.win ? "text-green-400" : "text-red-400"
-                        }`}
-                    >
-                      {bet.payout}
-                    </td>
+            {isLoadingBets ? (
+              <div className="flex justify-center items-center h-40">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+              </div>
+            ) : betError ? (
+              <div className="text-red-400 text-center p-4">
+                {betError}
+                <button 
+                  onClick={() => window.location.reload()}
+                  className="mt-2 px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 transition"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : betHistory.length === 0 ? (
+              <div className="text-gray-400 text-center p-4">No bet history found</div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-800">
+                    <th className="p-2">Time</th>
+                    <th className="p-2">Bet Amount</th>
+                    <th className="p-2">Multiplier</th>
+                    <th className="p-2">Payout</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {betHistory.map((bet, idx) => {
+                    const isWin = bet.status === 'won';
+                    const payout = isWin ? bet.amount * bet.multiplier : -bet.amount;
+                    const formattedPayout = `${payout >= 0 ? '+' : ''}${formatCurrency(payout)}`;
+                    
+                    return (
+                      <tr
+                        key={bet.id || idx}
+                        className="odd:bg-gray-700 even:bg-gray-600 hover:bg-gray-500 transition"
+                      >
+                        <td className="p-2">{formatDate(bet.createdAt)}</td>
+                        <td className="p-2">{formatCurrency(bet.amount)} TND</td>
+                        <td className="p-2">{bet.multiplier.toFixed(2)}x</td>
+                        <td className={`p-2 font-bold ${isWin ? 'text-green-400' : 'text-red-400'} `}>
+                          {formattedPayout} TND
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         );
       case "rules":
         return (
           <div className="p-4 text-white overflow-auto" style={{ maxHeight: "70vh" }}>
-            <h2 className="text-2xl font-bold mb-4">Rules</h2>
-            <p>
-              <p>Rules content 1</p>
-              <p>Rules content 2</p>
-              <p>Rules content 3</p>
-            </p>
+            <div className="space-y-6">
+              {/* About Section */}
+              <div>
+                <h2 className="text-2xl font-bold mb-3 text-blue-400">About Apollo 7</h2>
+                <p className="mb-4">
+                  Apollo 7 is an exhilarating multiplayer crash game where players bet on a multiplier that increases over time.
+                  The goal is to cash out before the rocket crashes, but be careful - if you wait too long, you'll lose your bet!
+                </p>
+              </div>
+
+              {/* How to Play Section */}
+              <div>
+                <h2 className="text-2xl font-bold mb-3 text-blue-400">How to Play</h2>
+                <ol className="list-decimal pl-5 space-y-2">
+                  <li>Set your bet amount using the controls</li>
+                  <li>Click "Place Bet" to join the next round</li>
+                  <li>Watch the multiplier increase as the rocket ascends</li>
+                  <li>Click "Cash Out" to secure your winnings (bet × multiplier)</li>
+                  <li>If the rocket crashes before you cash out, you lose your bet</li>
+                </ol>
+              </div>
+
+              {/* Game Rules Section */}
+              <div>
+                <h2 className="text-2xl font-bold mb-3 text-blue-400">Game Rules</h2>
+                <ul className="space-y-2">
+                  <li>• Minimum bet: TND 0.1 | Maximum bet: TND 200</li>
+                  <li>• Maximum multiplier: 1000x</li>
+                  <li>• Game rounds start every 8 seconds</li>
+                  <li>• The crash point is determined randomly for each round</li>
+                  <li>• Auto-cashout available in settings</li>
+                  <li>• You must be logged in to place bets</li>
+                  <li>• All winnings are automatically credited to your account</li>
+                </ul>
+              </div>
+
+              {/* Tips Section */}
+              <div className="bg-blue-900/30 p-4 rounded-lg">
+                <h3 className="text-lg font-semibold text-blue-300 mb-2">Pro Tips</h3>
+                <ul className="space-y-1 text-sm">
+                  <li>• Start with smaller bets to understand the game mechanics</li>
+                  <li>• Use the auto-cashout feature to secure profits automatically</li>
+                  <li>• Watch other players' strategies before placing big bets</li>
+                  <li>• The longer you wait to cash out, the higher the risk and reward</li>
+                </ul>
+              </div>
+            </div>
           </div>
         );
       case "exit":

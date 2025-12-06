@@ -6,7 +6,7 @@ dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET;
 
 // Socket.IO middleware for token verification
- const authMiddleware = (socket, next) => {
+ const socketAuth = (socket, next) => {
   const token = socket.handshake.auth.token;
   if (token) {
     jwt.verify(token, JWT_SECRET, (err, decoded) => {
@@ -19,6 +19,23 @@ const JWT_SECRET = process.env.JWT_SECRET;
     });
   }
   next(); // Allow connection regardless of token presence for login
+};
+
+export const httpAuth = (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'No token provided' });
+    }
+    
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(401).json({ message: 'Invalid or expired token' });
+  }
 };
 
 // Function to verify token for specific actions
@@ -34,4 +51,4 @@ const JWT_SECRET = process.env.JWT_SECRET;
   }
 };
 
-export { authMiddleware, verifyToken, JWT_SECRET };
+export { socketAuth, verifyToken, JWT_SECRET };
